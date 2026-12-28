@@ -3,11 +3,11 @@
     Build & deploy BXQ MT5 Expert Advisor(s) on any Windows machine.
 .EXAMPLE
     .\scripts\build.ps1
-    .\scripts\build.ps1 -Target "BXQ_V.2.0.mq5"
+    .\scripts\build.ps1 -Target "BXQ_V.2.1.mq5"
     .\scripts\build.ps1 -MetaEditorPath "C:\Program Files\MetaTrader 5\metaeditor64.exe" -TerminalDataPath "C:\Users\Me\AppData\Roaming\MetaQuotes\Terminal\<HASH>"
 #>
 param(
-    [string]$Target = "BXQ_V.2.0.mq5",
+    [string]$Target = "BXQ_V.2.1.mq5",
     [string]$MetaEditorPath = "",
     [string]$TerminalDataPath = ""
 )

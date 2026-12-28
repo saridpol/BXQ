@@ -7,7 +7,7 @@
 <a name="-english"></a>
 ## 🇬🇧 English
 
-**BXQ (`BXQ_V.2.0.mq5`)** is a standalone, timeframe-agnostic **MetaTrader 5 (MQL5)** Expert Advisor built for **continuous scalping cashflow**. It analyzes **4 timeframes simultaneously (`M1`, `M5`, `M15`, `H1`)**, dynamically selects the most suitable trading strategy for live market conditions, protects profits with **Auto-Adaptive Breakeven & Broker Trailing Stop**, and pairs it with a **4-Key Free AI API Pool**, **Native MT5 News Filter**, **No-Loss-Close Recovery Safety Net**, **Telegram Alerts**, and an institutional 2-column **On-Chart Pro Dashboard**.
+**BXQ (`BXQ_V.2.1.mq5`)** is a standalone, timeframe-agnostic **MetaTrader 5 (MQL5)** Expert Advisor built for **continuous scalping cashflow**. It analyzes **4 timeframes simultaneously (`M1`, `M5`, `M15`, `H1`)**, dynamically selects the most suitable trading strategy for live market conditions, protects profits with **Auto-Adaptive Breakeven & Broker Trailing Stop**, and pairs it with a **4-Key Free AI API Pool**, **Native MT5 News Filter**, **No-Loss-Close Recovery Safety Net**, **Telegram Alerts**, and an institutional 2-column **On-Chart Pro Dashboard**.
 
 ### Key Features
 
@@ -40,7 +40,7 @@
 
 4. **Free 4-Key AI API Pool (Auto-Failover & Persistent Quota):**
    - Configure up to **4 free API keys** (`InpAPIKey1`–`InpAPIKey4`, default `gemini-3.8-flash` with auto-discovery via `/v1beta/models`).
-   - Also auto-detects **Groq (`gsk_...`)**, **OpenRouter (`sk-or-...`)**, and **OpenAI (`sk-...`)** by key prefix.
+   - Also auto-detects **Groq (`gsk_...`)** with **automatic free-tier model selection & live `/openai/v1/models` auto-discovery**, **OpenRouter (`sk-or-...`)**, and **OpenAI (`sk-...`)** by key prefix.
    - Automatically rotates to the next key on `HTTP 429` or errors, persists daily quota in `Common\Files\bxq_ai_quota_v1.txt` (resets at `00:00 UTC`), and seamlessly falls back to **100% Free Quantitative Mode** if no keys are configured or all keys are exhausted.
 
 5. **Native MT5 Economic Calendar News Filter & Telegram Alerts:**
@@ -55,7 +55,8 @@
 BXQ/
 ├── MQL5/
 │   └── Experts/
-│       ├── BXQ_V.2.0.mq5    # Latest stable EA (v2.0.0 — Recommended)
+│       ├── BXQ_V.2.1.mq5    # Latest stable EA (v2.1.0 — Recommended)
+│       ├── BXQ_V.2.0.mq5    # v2.0.0 EA (Auto BE/TSL baseline)
 │       └── BXQ.mq5          # v1.1.0 baseline EA
 ├── scripts/
 │   └── build.ps1            # One-command compile & deploy script for Windows MT5
@@ -75,7 +76,7 @@ BXQ/
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
    ```
-   *(Auto-detects `metaeditor64.exe` and your MT5 Terminal Data Folder. Or open `MQL5/Experts/BXQ_V.2.0.mq5` directly in MetaEditor and press `F7`.)*
+   *(Auto-detects `metaeditor64.exe` and your MT5 Terminal Data Folder. Or open `MQL5/Experts/BXQ_V.2.1.mq5` directly in MetaEditor and press `F7`.)*
 3. **Configure MT5 WebRequest Whitelist (one-time setup):**
    In MT5 go to **`Tools → Options → Expert Advisors`**:
    - Check **`Allow Algorithmic Trading`**
@@ -84,7 +85,7 @@ BXQ/
      - `https://api.telegram.org` *(Optional: Telegram Bot Alerts)*
      - *(Optional if using other free keys: `https://api.groq.com`, `https://openrouter.ai`)*
 4. **Attach to Chart:**
-   Right-click **Expert Advisors → Refresh** in MT5 Navigator, drag **`BXQ_V.2.0`** onto any chart (e.g., `XAUUSDm`, any timeframe), enter your optional free API keys / Telegram token, and click **OK**.
+   Right-click **Expert Advisors → Refresh** in MT5 Navigator, drag **`BXQ_V.2.1`** onto any chart (e.g., `XAUUSDm`, any timeframe), enter your optional free API keys / Telegram token, and click **OK**.
 
 > **Disclaimer:** Trading leveraged financial instruments (Forex/CFDs/Gold) carries substantial risk. Always test on a Demo account first and configure lot sizes and daily loss limits appropriate for your account balance.
 
@@ -93,7 +94,7 @@ BXQ/
 <a name="-ภาษาไทย"></a>
 ## 🇹🇭 ภาษาไทย
 
-**BXQ (`BXQ_V.2.0.mq5`)** คือ **Expert Advisor (EA) สำหรับ MetaTrader 5 แบบจบในตัวเดียว** ออกแบบมาเพื่อ **เทรดอัตโนมัติแนว Scalping สร้าง Cashflow อย่างต่อเนื่อง** โดยวิเคราะห์ตลาดพร้อมกัน **4 Timeframe (`M1`, `M5`, `M15`, `H1`)** ไม่ยึดติด Timeframe ของกราฟ เลือกกลยุทธ์ที่เหมาะกับสภาพตลาดอัตโนมัติ มีระบบ **Auto-Adaptive Breakeven & Trailing Stop ฝั่งโบรกเกอร์**, **AI API Pool ฟรีสูงสุด 4 คีย์พร้อมสลับอัตโนมัติ**, **กรองข่าวเศรษฐกิจ Native MT5 ฟรี**, **ระบบแก้พอร์ตแบบ No-Loss-Close**, **แจ้งเตือน Telegram ฟรี** และ **แดชบอร์ดระดับมืออาชีพ 2 คอลัมน์**
+**BXQ (`BXQ_V.2.1.mq5`)** คือ **Expert Advisor (EA) สำหรับ MetaTrader 5 แบบจบในตัวเดียว** ออกแบบมาเพื่อ **เทรดอัตโนมัติแนว Scalping สร้าง Cashflow อย่างต่อเนื่อง** โดยวิเคราะห์ตลาดพร้อมกัน **4 Timeframe (`M1`, `M5`, `M15`, `H1`)** ไม่ยึดติด Timeframe ของกราฟ เลือกกลยุทธ์ที่เหมาะกับสภาพตลาดอัตโนมัติ มีระบบ **Auto-Adaptive Breakeven & Trailing Stop ฝั่งโบรกเกอร์**, **AI API Pool ฟรีสูงสุด 4 คีย์พร้อมสลับอัตโนมัติ**, **กรองข่าวเศรษฐกิจ Native MT5 ฟรี**, **ระบบแก้พอร์ตแบบ No-Loss-Close**, **แจ้งเตือน Telegram ฟรี** และ **แดชบอร์ดระดับมืออาชีพ 2 คอลัมน์**
 
 ### ความสามารถหลัก
 
@@ -116,7 +117,7 @@ BXQ/
    - กรณีผิดทางมี **Smart Multi-Grid**, **Smart Hedge / Zone Recovery**, และ **Emergency Neutral Lock (`Net = 0`)** โดยไม่ปิดไม้ขาดทุนระหว่างทาง พร้อมแนบ Comment ชัดเจนทุกออเดอร์
 
 4. **ระบบ 4-Key Free AI API Pool + สลับคีย์อัตโนมัติ + บันทึกโควต้า:**
-   - กรอกฟรี API Key ได้สูงสุด **4 ช่อง** (`InpAPIKey1`–`InpAPIKey4`) ค่าเริ่มต้นใช้ **`gemini-3.8-flash`** (พร้อมระบบ Auto-Discovery ค้นหาโมเดล Flash ล่าสุดอัตโนมัติหาก Google เปลี่ยนรุ่น และรองรับคีย์ฟรีจาก Groq `gsk_...` / OpenRouter `sk-or-...` ด้วย)
+   - กรอกฟรี API Key ได้สูงสุด **4 ช่อง** (`InpAPIKey1`–`InpAPIKey4`) ค่าเริ่มต้นใช้ **`gemini-3.8-flash`** (พร้อมระบบ Auto-Discovery ค้นหาโมเดล Flash ล่าสุดอัตโนมัติหาก Google เปลี่ยนรุ่น และรองรับคีย์ฟรีจาก **Groq (`gsk_...`) พร้อมระบบเลือกโมเดลฟรีและค้นหาโมเดลอัตโนมัติ** / **OpenRouter (`sk-or-...`)** ด้วย)
    - สลับไปคีย์ถัดไปทันทีเมื่อติด `HTTP 429` หรือ Error, บันทึกยอดโควต้าที่ใช้ไปแล้ว/คงเหลือลงไฟล์ไม่หายเมื่อรีสตาร์ท MT5, และสลับเป็นโหมด **Quantitative ฟรี 100%** ทันทีหากไม่มีคีย์หรือโควต้าหมด
 
 5. **กรองข่าว Native MT5 ฟรี + แจ้งเตือน Telegram ฟรี + แดชบอร์ดมืออาชีพ:**
@@ -134,12 +135,12 @@ BXQ/
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
    ```
-   *(สคริปต์จะค้นหา `metaeditor64.exe` และโฟลเดอร์ Data ของ MT5 ให้อัตโนมัติ หรือจะเปิดไฟล์ `MQL5/Experts/BXQ_V.2.0.mq5` ใน MetaEditor แล้วกด `F7` เองก็ได้)*
+   *(สคริปต์จะค้นหา `metaeditor64.exe` และโฟลเดอร์ Data ของ MT5 ให้อัตโนมัติ หรือจะเปิดไฟล์ `MQL5/Experts/BXQ_V.2.1.mq5` ใน MetaEditor แล้วกด `F7` เองก็ได้)*
 3. **ตั้งค่าสิทธิ์ WebRequest ใน MT5 (ทำครั้งเดียว):**
    ไปที่ **`Tools → Options → Expert Advisors`** → ติ๊ก **`Allow Algorithmic Trading`** และ **`Allow WebRequest for listed URL`** แล้วเพิ่ม:
    - `https://generativelanguage.googleapis.com` *(Gemini API ฟรี)*
    - `https://api.telegram.org` *(Telegram Bot ฟรี — ถ้าเปิดใช้งาน)*
 4. **เปิดใช้งานบนกราฟ:**
-   ใน MT5 Navigator คลิกขวา **Expert Advisors → Refresh** แล้วลาก **`BXQ_V.2.0`** ลงกราฟ (Timeframe ใดก็ได้) กรอก API Key / Telegram ที่ต้องการแล้วกด **OK**
+   ใน MT5 Navigator คลิกขวา **Expert Advisors → Refresh** แล้วลาก **`BXQ_V.2.1`** ลงกราฟ (Timeframe ใดก็ได้) กรอก API Key / Telegram ที่ต้องการแล้วกด **OK**
 
 > **คำเตือนความเสี่ยง:** การเทรดสินทรัพย์ที่มีเลเวอเรจมีความเสี่ยงสูง ควรทดสอบบนบัญชี Demo และตั้งค่าล็อต/ลิมิตขาดทุนรายวันให้เหมาะสมกับขนาดเงินทุนก่อนใช้งานจริงเสมอ

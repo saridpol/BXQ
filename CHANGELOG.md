@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.1.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.1.mq5`)
+
+### Added
+- **Groq Auto-Model Selection & Live Auto-Discovery (`DiscoverGroqModel`):**
+  - Replaced hardcoded `llama-3.3-70b-versatile` in `SendProviderAIRequest()` with dynamic model selection (`openai/gpt-oss-20b` default).
+  - Added `DiscoverGroqModel()` querying `GET https://api.groq.com/openai/v1/models`, filtering out inactive (`"active":false`) and non-chat/unsuitable models (`whisper`, `tts`, `playai`, `guard`, `safeguard`, `embed`, `vision`, `llava`, `compound`), and ranking fast, JSON-capable free-tier chat models (`openai/gpt-oss-20b` → `llama-3.1-8b-instant` → `qwen/qwen3-32b` → `openai/gpt-oss-120b` → `llama-3.3-70b-versatile`).
+  - Added dedicated `g_discoveredGroqModel` cache so mixed Gemini + Groq key pools do not overwrite each other.
+  - Added Groq model fallback chain and automatic retry/discovery on model-specific `HTTP 400`, `404`, `503`, `1003`, and `err 5203`, plus explicit `HTTP 401` (`KEY!`) invalid-key handling.
+  - Updated dashboard status (`g_apiConnText`) to display the active auto-selected Groq model name and latency.
+
+---
+
 ## [2.0.1] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.0.mq5` — API Compatibility Fix)
 
 ### Fixed
