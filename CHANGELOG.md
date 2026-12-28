@@ -1,0 +1,59 @@
+# Changelog
+
+All notable changes to **BXQ (Autonomous Multi-Strategy Adaptive Cashflow EA)** are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [2.0.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.0.mq5`)
+
+### Added
+- **Auto-Adaptive Breakeven & Broker-Side Trailing Stop (`ManageBreakevenAndTrailing`):**
+  - Automatically computes live **SL Profiles** based on detected Market Regime and `ATR(14) M5`:
+    - `TREND_RUNNER` (`STRONG_TREND`): BE `0.50x ATR`, TSL Start `0.80x ATR`, Trail Distance `0.72x ATR`
+    - `BALANCED` (`MODERATE_TREND` / `SQUEEZE_BREAKOUT`): BE `0.42x ATR`, TSL Start `0.65x ATR`, Trail Distance `0.52x ATR`
+    - `TIGHT_SCALP` (`CLEAN_RANGE` / `LIQUIDITY_SWEEP`): BE `0.35x ATR`, TSL Start `0.52x ATR`, Trail Distance `0.38x ATR`
+    - `NEWS_SHIELD` (`HIGH_VOLATILITY` / `NEWS_WINDOW`): BE `0.30x ATR`, TSL Start `0.45x ATR`, Trail Distance `0.35x ATR`
+  - Supports both **single-order runner mode** (`InpLetTSLRideSingle = true`, lets adaptive Broker TSL ride profitable waves past base Scalp Target) and **unified basket BE/TSL** (computes weighted average open price for multi-order same-side baskets).
+  - Enforces broker `SYMBOL_TRADE_STOPS_LEVEL` & `SYMBOL_TRADE_FREEZE_LEVEL` safety margins, one-way ratcheting SL updates, and throttled server modifications (`<= 1/sec`).
+  - Automatically suspends individual SL modification while in `HEDGE` mode to preserve the No-Loss-Close Zone Hedge structure.
+- **Dashboard v2.0 Upgrades:**
+  - Added live **SL Profile**, **BE / TSL State** (`ARM` → `BE LOCKED` → `TSL ACTIVE`), and **Guaranteed Locked Profit (`+$XX.XX`)** metrics.
+  - Added live green solid horizontal price line (`BXQ2 Auto BE/TSL Stop Loss`) on the chart.
+  - Added Telegram notifications when Auto Breakeven or Auto Trailing Stop first locks in profit.
+- **Multi-PC Development Tooling:**
+  - Added `scripts/build.ps1` to auto-detect MetaEditor and MT5 Terminal Data Folder for one-command compilation and deployment on any Windows machine.
+
+---
+
+## [1.1.0] - 2026-12-28 (`MQL5/Experts/BXQ.mq5` — API & Diagnostics Update)
+
+### Fixed
+- **Gemini Model Compatibility (`HTTP 404`):** Updated default free-tier model to `gemini-3.8-flash` with deduplicated fallback chain (`gemini-3.8-flash` → `gemini-flash-lite-latest` → `gemini-flash-latest`).
+- **Gemini 3.x Latency Timeout (`err 5203`):** Added `"thinkingConfig": {"thinking_level": "LOW"}` for Gemini 3.x requests and increased `WebRequest` timeout from `12s` to `25s`.
+- **Auto-Discovery Model Filtering:** Added `DiscoverGeminiModel()` via `GET /v1beta/models` with strict filtering to exclude non-text models (`tts`, `audio`, `image`, `imagen`, `embedding`, `veo`, `lyria`, `robotics`, `computer`, `live`, `aqa`, `dialog`).
+- **Accurate Quota Tracking:** Counted daily API quota strictly on `HTTP 200` responses instead of failed requests.
+- **Interactive `AI SCAN NOW`:** Clicking `AI SCAN NOW` now clears temporary error cooldowns before re-testing keys.
+- **Dashboard Idle Preview:** Displayed live estimated Smart Hedge and Emergency Lock dollar thresholds even when no positions are open.
+
+### Added
+- **Multi-Provider Auto-Detection:** Automatically detects API provider by key prefix (`AIza...` → Gemini, `gsk_...` → Groq, `sk-or-...` → OpenRouter, `sk-...` → OpenAI).
+- **Detailed Error Reporting:** Displays exact HTTP status codes (`400`, `403`, `404`, `429`, `TMO`, `URL!`) per slot (`K1–K4`) and logs server error messages to the MT5 Experts tab.
+
+---
+
+## [1.0.0] - 2026-12-28 (`MQL5/Experts/BXQ.mq5`)
+
+### Added
+- **Timeframe-Agnostic Multi-TF Market Brain (`M1` / `M5` / `M15` / `H1`):**
+  - Simultaneously calculates `EMA(9/21/50/200)`, `ADX/+DI/-DI`, `ATR(14/50)`, `Bollinger Bands`, `RSI`, `Stochastic`, `CCI`, and Swing Liquidity.
+  - Auto-selects from **6 Adaptive Scalping Strategies**: `SMC_SWEEP`, `VOL_BREAKOUT`, `TREND_PULLBACK`, `EMA_MOMENTUM`, `BB_REVERSION`, and `DEFENSE`.
+- **Continuous Cashflow Engine + No-Loss-Close Recovery Safety Net:**
+  - Per-cycle scalp target with dynamic Basket Equity Trailing, daily cashflow goal tracker, daily max-loss circuit breaker, and max spread filter.
+  - Built-in Smart Multi-Grid averaging, Smart Hedge / Zone Recovery, and Emergency Neutral Lock (`Net = 0.00`) without realizing mid-recovery losses.
+  - Standardized ASCII order comments on every open and close (`BXQ|...`).
+- **Free 4-Key Gemini AI Pool:** Supports up to 4 free API keys with automatic failover on `429`/errors, persistent UTC daily quota file (`Common\Files\bxq_ai_quota_v1.txt`), live thinking status, and automatic fallback to 100% free Quantitative mode.
+- **Native MT5 Economic Calendar News Filter:** Filters High-Importance news events directly via MT5's built-in `CalendarValueHistory()` API (zero external dependencies).
+- **Telegram Bot Alerts:** Native MQL5 `WebRequest` notifications for entries, recovery actions, news defense, API failover, and closed cashflow cycles.
+- **Institutional 2-Column On-Chart Dashboard:** Live telemetry panel with interactive buttons (`AUTO SCALP ON/PAUSE`, `AI SCAN NOW`, `CLOSE ALL POSITIONS`) and horizontal chart price lines.

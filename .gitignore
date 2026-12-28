@@ -1,0 +1,18 @@
+# Compiled MT5 binaries (rebuild locally via MetaEditor or scripts/build.ps1)
+*.ex5
+*.ex4
+
+# Logs & temporary build outputs
+*.log
+*.tmp
+
+# Local secrets & environment files
+.env
+*.set
+*_quota*.txt
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
