@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.2.1] - 2026-12-28 (One-Click Windows Updater & Builder)
+
+### Added
+- **Turnkey Windows Updater (`scripts/update_bxq.bat`):** Double-click script that automatically runs `git pull --ff-only origin main` and invokes `scripts/build.ps1` to compile and deploy the latest BXQ EA into MetaTrader 5.
+
+---
+
 ## [2.2.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.2.mq5`)
 
 ### Fixed

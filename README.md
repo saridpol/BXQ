@@ -60,7 +60,8 @@ BXQ/
 │       ├── BXQ_V.2.0.mq5    # v2.0.0 EA (Auto BE/TSL baseline)
 │       └── BXQ.mq5          # v1.1.0 baseline EA
 ├── scripts/
-│   └── build.ps1            # One-command compile & deploy script for Windows MT5
+│   ├── build.ps1            # One-command compile & deploy script for Windows MT5
+│   └── update_bxq.bat       # One-click Git pull + compile + deploy for Windows
 ├── CHANGELOG.md             # Version history
 ├── README.md                # Bilingual documentation (EN / TH)
 └── .gitignore
@@ -73,10 +74,12 @@ BXQ/
    git clone https://github.com/saridpol/BXQ.git
    cd BXQ
    ```
-2. **Compile & deploy into MetaTrader 5 (Windows PowerShell):**
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
-   ```
+2. **Compile & deploy into MetaTrader 5 (Windows):**
+   - **One-click update + build:** Double-click **`scripts\update_bxq.bat`** in File Explorer (automatically pulls the latest version from GitHub, compiles, and deploys into MT5).
+   - **Or via PowerShell:**
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
+     ```
    *(Auto-detects `metaeditor64.exe` and your MT5 Terminal Data Folder. Or open `MQL5/Experts/BXQ_V.2.2.mq5` directly in MetaEditor and press `F7`.)*
 3. **Configure MT5 WebRequest Whitelist (one-time setup):**
    In MT5 go to **`Tools → Options → Expert Advisors`**:
@@ -132,10 +135,12 @@ BXQ/
    git clone https://github.com/saridpol/BXQ.git
    cd BXQ
    ```
-2. **คอมไพล์และติดตั้งลง MT5 อัตโนมัติด้วยคำสั่งเดียว (Windows PowerShell):**
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
-   ```
+2. **อัปเดต + คอมไพล์ลง MT5 อัตโนมัติ (Windows):**
+   - **แบบคลิกเดียว:** ดับเบิลคลิกไฟล์ **`scripts\update_bxq.bat`** (ดึงโค้ดล่าสุดจาก GitHub + คอมไพล์ + ติดตั้งลง MT5 ให้อัตโนมัติ)
+   - **หรือผ่าน PowerShell:**
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
+     ```
    *(สคริปต์จะค้นหา `metaeditor64.exe` และโฟลเดอร์ Data ของ MT5 ให้อัตโนมัติ หรือจะเปิดไฟล์ `MQL5/Experts/BXQ_V.2.2.mq5` ใน MetaEditor แล้วกด `F7` เองก็ได้)*
 3. **ตั้งค่าสิทธิ์ WebRequest ใน MT5 (ทำครั้งเดียว):**
    ไปที่ **`Tools → Options → Expert Advisors`** → ติ๊ก **`Allow Algorithmic Trading`** และ **`Allow WebRequest for listed URL`** แล้วเพิ่ม:
