@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.2.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.2.mq5`)
+
+### Fixed
+- **Groq `HTTP 403 Forbidden` (Cloudflare / MT5 `WebRequest`) Compatibility:**
+  - Added standard `Accept: application/json` and `User-Agent` headers to `SendProviderAIRequest()` and `DiscoverGroqModel()` so Cloudflare in front of `api.groq.com` does not reject bare MT5 `WebRequest` calls.
+  - Added `HTTP 403` model fallback & `DiscoverGroqModel()` retry for Groq (in case a specific model is restricted on the account) and detailed `HTTP 403` response body logging in the MT5 Experts tab.
+
+---
+
 ## [2.1.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.1.mq5`)
 
 ### Added
