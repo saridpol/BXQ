@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.0.1] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.0.mq5` — API Compatibility Fix)
+
+### Fixed
+- **Eliminated `HTTP 400` on Fresh Installs:** Removed the `thinkingConfig.thinking_level` field (which triggered `HTTP 400` on certain Gemini endpoints) and switched default primary model to **`gemini-flash-lite-latest`** (proven ~1.0s response time), with automatic fallback to `gemini-flash-latest` and `gemini-3.8-flash`.
+- **Smart `HTTP 400` Recovery & Diagnostics:** Model-specific `HTTP 400` responses now automatically retry the next fallback model; invalid API keys are clearly flagged as `KEY!` (`Invalid API Key`) on the dashboard and printed to the MT5 Experts log.
+
+---
+
 ## [2.0.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.0.mq5`)
 
 ### Added

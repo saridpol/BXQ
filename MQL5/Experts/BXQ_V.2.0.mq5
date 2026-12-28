@@ -61,7 +61,7 @@ input double       InpEmergLockDDPct   = 28.0;         // Emergency Neutral Lock
 input group "=== 4. FREE 4-KEY GEMINI AI POOL (FAILOVER) ==="
 input bool         InpEnableAI         = true;         // Enable Gemini AI Market Brain
 input ENUM_AI_MODE InpAIMode           = AI_ADVISORY_FREE; // AI Integration Mode
-input string       InpAIModel          = "gemini-3.8-flash"; // Free-Tier Gemini Model (Auto-discovers)
+input string       InpAIModel          = "gemini-flash-lite-latest"; // Free-Tier Fast Gemini Model (Auto-fallback)
 input string       InpAPIKey1          = "";           // Gemini API Key #1 (Free)
 input string       InpAPIKey2          = "";           // Gemini API Key #2 (Failover)
 input string       InpAPIKey3          = "";           // Gemini API Key #3 (Failover)
@@ -827,19 +827,11 @@ int SendProviderAIRequest(string apiKey, string modelName, string prompt,
    }
    else
    {
-      url = "https://generativelanguage.googleapis.com/v1beta/models/" +
-            modelName + ":generateContent?key=" + apiKey;
-      if(StringFind(modelName, "gemini-3") == 0)
-      {
-         body = "{\"contents\":[{\"parts\":[{\"text\":\"" + safePrompt + "\"}]}],"
-                "\"generationConfig\":{\"temperature\":0.1,\"maxOutputTokens\":512,"
-                "\"thinkingConfig\":{\"thinking_level\":\"LOW\"}}}";
-      }
-      else
-      {
-         body = "{\"contents\":[{\"parts\":[{\"text\":\"" + safePrompt + "\"}]}],"
-                "\"generationConfig\":{\"temperature\":0.1,\"maxOutputTokens\":512}}";
-      }
+      // Google Gemini API (clean universal payload accepted by all Gemini Flash models)
+      url  = "https://generativelanguage.googleapis.com/v1beta/models/" +
+             modelName + ":generateContent?key=" + apiKey;
+      body = "{\"contents\":[{\"parts\":[{\"text\":\"" + safePrompt + "\"}]}],"
+             "\"generationConfig\":{\"temperature\":0.1,\"maxOutputTokens\":512}}";
    }
 
    char post[], res[];
@@ -918,9 +910,9 @@ bool QueryGeminiBrain(string trigger, const BasketInfo &b)
 
    string rawModels[4];
    rawModels[0] = (g_discoveredModel != "") ? g_discoveredModel : InpAIModel;
-   rawModels[1] = "gemini-3.8-flash";
-   rawModels[2] = "gemini-flash-lite-latest";
-   rawModels[3] = "gemini-flash-latest";
+   rawModels[1] = "gemini-flash-lite-latest";
+   rawModels[2] = "gemini-flash-latest";
+   rawModels[3] = "gemini-3.8-flash";
    string models[4];
    int uniqueModels = 0;
    for(int u = 0; u < 4; u++)
@@ -1017,10 +1009,26 @@ bool QueryGeminiBrain(string trigger, const BasketInfo &b)
             lastErrSummary     = StringFormat("K%d[%d]: %s", idx + 1, code, em != "" ? em : "Timeout/Busy");
             break;
          }
+         else if(code == 400 && isGemini)
+         {
+            string em400 = ExtractJsonStr(rawResp, "message");
+            string low400 = em400; StringToLower(low400);
+            Print("BXQ v2 AI HTTP 400 [Key #", idx + 1, " ", models[m], "] msg=", em400);
+            // If 400 is model/config-specific (NOT an invalid API key), try next fallback model
+            if(StringFind(low400, "api key") < 0 && m + 1 < maxModels)
+               continue;
+            g_keyStatus[idx]   = (StringFind(low400, "api key") >= 0) ? "KEY!" : "400";
+            g_keyCooldown[idx] = TimeCurrent() + 180;
+            lastErrSummary     = (StringFind(low400, "api key") >= 0)
+                                 ? StringFormat("K%d: Invalid API Key", idx + 1)
+                                 : StringFormat("K%d[400]: %s", idx + 1, em400 != "" ? em400 : "Bad Request");
+            break;
+         }
          else
          {
             string em = ExtractJsonStr(rawResp, "message");
             if(em == "") em = StringFormat("HTTP %d (err %d)", code, err);
+            Print("BXQ v2 AI FAIL [Key #", idx + 1, " ", models[m], "] HTTP=", code, " err=", err, " msg=", em);
             g_keyStatus[idx]   = (code > 0) ? IntegerToString(code) : "NET";
             g_keyCooldown[idx] = TimeCurrent() + 180;
             lastErrSummary     = StringFormat("K%d[%d]: %s", idx + 1, code, em);
