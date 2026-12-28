@@ -6,6 +6,77 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.8.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.8.mq5`)
+
+### Redesigned (Forensic MT5 Report Overhaul — Positive Expectancy Engine)
+- **Root-Cause Fixes From Real June 2026 MT5 Report:**
+  - Eliminated `1,710`-trade M1 churn (Thursday `790` entries, Hour `0` `PF 0.46`, `~$12k–$15k` spread drag) via **Closed-M5 bar execution (`shift=1`)**, **1 trade per M5 bar**, **`180s` cooldown**, **`InpSkipRollover` (21–22 & 0)**, and **`Spread / ATR_M5 <= 14%` cost gate**.
+  - Fixed inverted `MFE/MAE` payoff (winners choked at `+$80–$120` by premature BE vs `-$1,240` to `-$3,100` multi-day tail losses at `14h–163h`).
+- **Mathematical Regime & Structure Brain (`AnalyzeMarketBrain` v2.8):**
+  - **Kaufman Efficiency Ratio (`KER`, 14 closed M5 bars):** separates clean trends (`>= 0.38`) from choppy mean-reversion (`<= 0.28`).
+  - **Statistical Z-Score (`20` closed M5 bars):** blocks chasing tops/bottoms (`|Z| > 1.80`) and requires `|Z| >= 1.80` + rejection wick/pinbar for mean-reversion.
+  - **M15 20-bar Swing S/R Proximity Guard:** blocks buying right under resistance or selling right above support.
+- **Two Clean Operating Modes (`ENUM_V28_MODE`):**
+  - **`MODE_QUANT_PRECISION` (Default):** Real broker hard SL (`1.6×ATR`), Initial TP (`2.6R`), **`50%` Partial TP @ `+1.2R` + BE lock `+0.15R`**, **Chandelier ATR Runner (`1.8×ATR`, `10` M5 bars)**, and **`6h` Time-Stop**.
+  - **`MODE_FAST_RECOVERY`:** Bounded mean-reversion micro-recovery — max `2` KER-gated adds (`KER <= 0.28`, `|Z| >= 1.6`, `1.8×ATR` spacing, `1.15×` lot), geometric breakeven exit, **`6h` Time-Stop**, and **hard `1.50%` basket loss cap**.
+- **Adaptive Fractional Kelly Sizing & Loss-Streak Circuit Breaker:**
+  - Rolling 30-trade quarter-Kelly risk clamped `[0.20%, 0.75%]`, daily loss cap `3.0%`, and `30m` pause after `3` consecutive losses.
+
+---
+
+## [2.7.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.7.mq5`)
+
+### Changed & Added (Zero-Loss Velocity Recovery)
+- **Sniper Sizing + M15/H1 Trend-Alignment Entry Guard (`InpEntryTrendGuard`):**
+  - Reduced default `InpRiskLotPct` from `0.50%` to `0.25%` and capped grid to `3` gentle levels (`1.00×ATR`, `1.25×` step mult, `1.12×` lot mult) to halve floating DD and recovery time.
+  - Blocks `EMA_MOMENTUM`, `VOL_BREAKOUT`, and `TREND_PULLBACK` entries from fighting `M15+H1` trend alignment.
+- **Early Continuous Offset Scalper (`ManageAmortBreakevenAndTrailing` + `InpAmortStartDDPct`):**
+  - Starts running parallel `AmortMagic` offset scalps immediately at `-0.80%` DD or `2+` orders (instead of waiting for a full `-6%`/`-10%` lock), protected by the exact same Auto-BE + Auto-TSL engine.
+  - Shaves worst far-away losers immediately even on **one-sided stuck grids**, pulling weighted average price rapidly toward market, and cancels opposing pairs via `CloseBy` when hedged.
+- **Zero Blind Losing Cuts:**
+  - Set `InpCycleStopLossPct` default to `0.0` (zero forced big stop-outs) and changed hedge reversal cut so losing hedge legs are only cut when 100% funded by `g_amortBankUSD` (`HDG_BANKCUT`).
+  - Lowered `InpRecoveryExitPct` to `0.01%` for instant zero-greed exit as soon as equity turns net positive.
+
+---
+
+## [2.6.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.6.mq5`)
+
+### Added
+- **4-Layer Institutional Anti-Deadlock Recovery Engine:**
+  - **Layer 1 (Prevention):** Progressive ATR grid + M1 turn filter + non-locking partial hedge + fast recovery exit (`0.05%`) + hard Cycle SL (`15.0%` default).
+  - **Layer 2 (`CloseBy` Spread-Saver):** Uses `CTrade::PositionCloseBy` when supported (`SYMBOL_ORDER_CLOSEBY`) to cancel opposing Buy/Sell legs paying 1 spread instead of 2.
+  - **Layer 3 (`ManageSwingExtremeUnwind`):** Prop-desk swing-extreme asymmetric unwind — peels a bounded slice (`InpSwingUnwindPct = 15%`, capped at `0.35L`) at RSI/BB extremes with a strict breakout re-lock stop (`1.25×ATR`) and mean-reversion debt-erasing target (`2.00×ATR`).
+  - **Layer 4 (`ManageDebtAmortization`):** Dedicated micro-scalp engine on separate Magic (`InpMagicNumber + 1`) with broker SL/TP (`InpAmortRiskPct = 0.30%`, `InpAmortRR = 1.60`) utilizing idle hedged free margin. Accumulates net realized profit in `g_amortBankUSD` and cancels matching locked Buy+Sell slices until `0.00` lots.
+- **Zero-Warning Build:** Replaced all deprecated `POSITION_COMMISSION` references with `GetSelectedPositionNetPnL()` via `HistorySelectByPosition`.
+
+---
+
+## [2.5.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.5.mq5`)
+
+### Fixed
+- **Eliminated Permanent `Net = 0.00` Deadlock Trap ("แก้ไม่จบ"):**
+  - Removed blind `LOCK_B` / `LOCK_S` zone-flip traps and permanent `EMERG_LOCK` freeze that locked opposing sides at the bottom/top with zero exit path.
+  - Fixed `InpMaxTotalLots` clipping bug where hedges got clipped (e.g. `1.77` instead of `2.48`), leaving an unbalanced hedge that bypassed the lot cap to trigger `LOCK_S`.
+  - Fixed `ManageSmartOrderPairing` cannibalizing low-entry recovery buys while stranding worst high-entry buys (`SameSideTrimImprovesAvg` guard).
+  - Fixed stale `g_beTriggered` / `g_tslTriggered` flags when transitioning into two-sided baskets.
+
+### Added
+- **Anti-Deadlock Recovery Engine (`ENUM_RECOVERY_MODE`):**
+  - `REC_PARTIAL_TRIM` (default), `REC_HEDGE_UNWIND`, and `REC_CLEAN_SL` (strict no-grid / no-hedge mode).
+- **True Partial Lot Shaving (`ClosePartialTicketBXQ` & `ShaveWorstLoserWithBudget`):**
+  - Sorts losers by worst loss-per-lot (furthest entry from market) and shaves exact lot slices using profit from winning orders or harvested hedge legs, with dust-volume safety (`SYMBOL_VOLUME_MIN`).
+- **Active Hedge Profit Harvest & Reversal Cut (`ManageHedgeUnwind`):**
+  - Partial non-locking hedge (`InpHedgeRatio`, default `0.60`, triggered at `InpHedgeDDPct = 6.0%` with momentum confirmation) harvests profit on pullback/reversal and puts 85% toward shaving the worst losing main-basket leg.
+  - Cuts losing hedge legs on confirmed trend reversal back toward the main basket instead of holding a giant losing anchor.
+- **Active Lock-Breaker (`ManageLockBreaker`):**
+  - Automatically detects and incrementally unwinds any `Net ≈ 0` locked basket (including legacy `BXQ_V.2.4` locked trades) in controlled `12%` slices on confirmed M5/M15 directional moves (`ADX >= 20`).
+- **Progressive ATR Grid + Anti-Knife Turn Filter:**
+  - Replaces tight static-ish grid with `InpGridStepATR = 1.20` × `InpGridStepMult = 1.35` progressive spacing, gentler `InpGridLotMult = 1.15`, `InpGridMaxOrders = 4`, M1 turn/exhaustion filter (`InpGridRequireTurn`), spike-candle skip, and `65%` lot-cap headroom reservation for hedging.
+- **Dynamic Fast-Escape Exit, Time Escape & Hard Cycle Stop-Loss:**
+  - Lowers exit target to `InpRecoveryExitPct` (`0.05%`) once in recovery, adds `InpMaxCycleHours` near-BE escape, and replaces emergency lock with `InpCycleStopLossPct` (`12.0%`) + `InpSLCooldownMin` (`15m`).
+
+---
+
 ## [2.4.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.4.mq5`)
 
 ### Added
