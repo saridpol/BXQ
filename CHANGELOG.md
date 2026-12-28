@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.4.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.4.mq5`)
+
+### Added
+- **Full MT5 Strategy Tester (Backtest) Support (Quant-Only Fast Mode):**
+  - Automatically detects `MQL_TESTER` and `MQL_VISUAL_MODE` in `OnInit()`.
+  - Disables all `WebRequest` calls (AI API & Telegram), `CalendarValueHistory()` calls, and live quota file I/O (`SaveQuota`/`LoadQuota`) during backtesting so Strategy Tester never blocks, errors (`4014`), or pollutes live quota files—even if AI/Telegram inputs remain enabled.
+  - Bypasses `AI_STRICT_GATE` in Strategy Tester so backtests run seamlessly in 100% Quantitative Mode.
+  - Skips dashboard object rendering in non-visual backtests/optimizations (`!g_isVisual`) for maximum backtest speed, and throttles Visual Mode dashboard updates to once every 2 simulated seconds.
+
+---
+
 ## [2.3.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.3.mq5`)
 
 ### Added
