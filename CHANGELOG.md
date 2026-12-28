@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.3.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.3.mq5`)
+
+### Added
+- **Smart Order Pairing (`ManageSmartOrderPairing`):**
+  - Automatically pairs profitable open positions (sorted largest profit first) with losing positions (sorted smallest loss first) and closes them together once net profit reaches `InpPairMinProfitPct` (% of Balance).
+  - Realizes continuous cashflow while simultaneously clearing losing orders to reduce floating drawdown and margin usage.
+- **Percentage-Based Risk Management (`%` of Balance):**
+  - Added `InpRiskLotPct` (ATR-normalized % risk lot sizing, fallback `InpFixedLot` when `0`), `InpCycleTargetPct`, `InpCycleTrailPct`, and `InpDailyGoalPct` so targets and lot sizing scale automatically with any account balance.
+- **Provider-Agnostic Multi-AI Pool & Auto-Model Selection:**
+  - `InpAIModel` now defaults to blank (Auto-Select) and auto-detects + auto-discovers models across **Gemini (`AIza...`)**, **Groq (`gsk_...`)**, **OpenRouter (`sk-or-...` via `DiscoverOpenRouterModel`)**, and **OpenAI (`sk-...`)**.
+
+### Changed
+- **Streamlined & Clarified Inputs:** Removed redundant low-level ATR/UI/step inputs into smart internal defaults and rewrote all input labels and groups for clarity.
+
+---
+
 ## [2.2.1] - 2026-12-28 (One-Click Windows Updater & Builder)
 
 ### Added
