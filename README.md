@@ -1,154 +1,158 @@
-# BXQ — Autonomous Multi-Strategy Adaptive Cashflow EA (MT5)
+# BXQ — Hybrid Quant + Controlled Smart Recovery EA (MT5)
 
-> **[English](#-english)** | **[ภาษาไทย](#-ภาษาไทย)** | **[Changelog](CHANGELOG.md)**
+> **[English](#-english)** | **[ภาษาไทย](#-ภาษาไทย)** | **[Changelog](CHANGELOG.md)** | **[V3.0 Thai Input Guide](BXQ_V3.0/BXQ_V3.0_INPUT_GUIDE_TH.md)** | **[V3.0 Audit](BXQ_V3.0/BXQ_V3.0_FIVE_VERSION_AUDIT.md)**
 
 ---
 
 <a name="-english"></a>
 ## 🇬🇧 English
 
-**BXQ (`BXQ_V.2.4.mq5`)** is a standalone, timeframe-agnostic **MetaTrader 5 (MQL5)** Expert Advisor built for **continuous scalping cashflow**. It analyzes **4 timeframes simultaneously (`M1`, `M5`, `M15`, `H1`)**, dynamically selects the most suitable trading strategy for live market conditions, protects profits with **Smart Order Pairing (Cashflow + Drawdown Reducer)**, **% Risk Management**, and **Auto-Adaptive Breakeven & Broker Trailing Stop**, supports **Full MT5 Strategy Tester Backtesting (Quant-Only Fast Mode)**, and pairs it with a **Multi-AI Free Pool (Auto-Model Selection across Gemini/Groq/OpenRouter/OpenAI)**, **Native MT5 News Filter**, **No-Loss-Close Recovery Safety Net**, **Telegram Alerts**, and an institutional 2-column **On-Chart Pro Dashboard**.
+**BXQ V3.0 (`MQL5/Experts/BXQ_V.3.0.mq5` — Standalone Single-File)** is a production-oriented **MetaTrader 5 (MQL5)** Expert Advisor designed for **XAUUSD** (including broker suffixes like `XAUUSDm`, `XAUUSD.a`). It combines **closed-M5 quantitative signal generation** (`KER`, `Z-Score`, `M15 S/R`, strict wick-rejected `SMC_SWEEP`), a **single-authority Unified Risk Manager (`OrderCalcProfit()`)**, **dual persistent equity protection (`2.00%` Daily DD & `2.00%` Account Peak-to-Valley HWM DD)**, **verified trade execution**, and **controlled bounded Smart Recovery** (max `1` add, `<= 50%` initial lot, mandatory Hard SL).
 
-### Key Features
+> **Important Risk Disclaimer:** The `2.00%` Daily Equity DD, `2.00%` Account Peak-to-Valley DD, and `0.75%` Maximum Planned Cycle Risk are **software trigger/design limits**, **NOT guarantees** against slippage, market gaps, illiquidity, spread spikes, or broker execution failures. Always test on Demo / Strategy Tester first.
 
-1. **Timeframe-Agnostic Multi-TF Brain (`M1` / `M5` / `M15` / `H1`):**
-   Attach BXQ to *any* chart timeframe. It computes `EMA (9/21/50/200)`, `ADX (+DI/-DI)`, `ATR (14/50)`, `Bollinger Bands`, `RSI`, `Stochastic`, `CCI`, and Swing Liquidity across timeframes to auto-select the best execution TF and strategy:
-   | Market Regime | Auto-Selected Strategy | Exec TF | Behavior |
-   | :--- | :--- | :---: | :--- |
-   | `LIQUIDITY_SWEEP` | `SMC_SWEEP` | `M1` | Fades stop-hunt wicks reclaiming swing highs/lows |
-   | `SQUEEZE_BREAKOUT` | `VOL_BREAKOUT` | `M5` | Captures explosive expansion out of BB compression |
-   | `STRONG_TREND` | `TREND_PULLBACK` | `M5` | Enters EMA9/21 pullbacks with Stochastic confirmation |
-   | `MODERATE_TREND` | `EMA_MOMENTUM` | `M1` | Rides short-term EMA + CCI momentum pushes |
-   | `CLEAN_RANGE` | `BB_REVERSION` | `M1` | Ping-pong mean reversion at Bollinger extremes + RSI/Stoch |
-   | `HIGH_VOLATILITY` / `NEWS_WINDOW` | `DEFENSE` | `M15` | Pauses new entries and arms tight profit/hedge shields |
+### Key Highlights in V3.0
 
-2. **Auto-Adaptive Breakeven & Broker Trailing Stop (v2.0):**
-   Automatically tunes real broker-side Stop Loss (`S/L`) distances using live `ATR(14) M5`, Spread, and Market Regime:
-   | Regime | SL Profile | Auto BE Trigger | Trail Start | Trail Distance |
-   | :--- | :--- | :---: | :---: | :---: |
-   | `STRONG_TREND` | `TREND_RUNNER` | `0.50 × ATR` | `0.80 × ATR` | `0.72 × ATR` |
-   | `MODERATE_TREND` / `SQUEEZE` | `BALANCED` | `0.42 × ATR` | `0.65 × ATR` | `0.52 × ATR` |
-   | `CLEAN_RANGE` / `LIQUIDITY_SWEEP` | `TIGHT_SCALP` | `0.35 × ATR` | `0.52 × ATR` | `0.38 × ATR` |
-   | `HIGH_VOLATILITY` / `NEWS` | `NEWS_SHIELD` | `0.30 × ATR` | `0.45 × ATR` | `0.35 × ATR` |
-   - Works for **single-order runner scalps** (`InpLetTSLRideSingle = true`) AND **unified multi-order same-side baskets** (calculated from weighted average entry price).
+1. **Dual Persistent Equity Protection (`BXQ_EquityProtection`):**
+   - **Daily Equity Drawdown (`2.00%`)** anchored to the broker-server trading day boundary (includes floating equity, not just closed deals).
+   - **Account Peak-to-Valley Drawdown (`2.00%`)** anchored to a persistent Equity High-Water Mark.
+   - **Emergency Close FSM:** blocks all new/recovery/unwind/amort entries, cancels managed pending orders, closes managed positions, verifies `0` remain via re-enumeration, persists lock state, and requires authorized manual unlock (`InpResetConfirmToken = "RESET_LOCK_V3"`).
+   - Explicit **`EQ_SCOPE_BXQ_ONLY`** vs **`EQ_SCOPE_WHOLE_ACCOUNT`** mode (never closes other systems' positions unless explicitly enabled).
 
-3. **No-Loss-Close Recovery Safety Net:**
-   - **Smart Multi-Grid:** ATR-scaled averaging with gentle multiplier (`1.20x`), lot cap (`InpMaxTotalLots`), and margin check (`>= 300%`).
-   - **Smart Hedge / Zone Recovery:** Triggers on drawdown (`InpHedgeDDPct`) without realizing mid-recovery losses.
-   - **Emergency Neutral Lock:** Locks `Net = 0.00` at `InpEmergLockDDPct` to protect capital.
-   - **Standardized Comments:** Every open/close order carries an ASCII tag (`BXQ2|SMC_SWEEP|M1`, `BXQ2|GRID_B#1`, `BXQ2|TRAIL_CF_CLOSE`, etc.).
+2. **Single-Authority Unified Risk Manager (`BXQ_RiskManager`):**
+   - Exclusively uses **`OrderCalcProfit()`** and **`OrderCalcMargin()`** — **zero arbitrary fallback lots** (rejects trade if calculation fails).
+   - Defaults: **`0.25%`** initial risk, **`0.25%`** recovery risk budget, **`0.75%`** max planned cycle risk (including existing main + recovery + unwind + amort + slippage/commission estimates + realized cycle losses).
 
-4. **Free 4-Key AI API Pool (Auto-Failover & Persistent Quota):**
-   - Configure up to **4 free API keys** (`InpAPIKey1`–`InpAPIKey4`, default `gemini-3.8-flash` with auto-discovery via `/v1beta/models`).
-   - Also auto-detects **Groq (`gsk_...`)** with **automatic free-tier model selection & live `/openai/v1/models` auto-discovery**, **OpenRouter (`sk-or-...`)**, and **OpenAI (`sk-...`)** by key prefix.
-   - Automatically rotates to the next key on `HTTP 429` or errors, persists daily quota in `Common\Files\bxq_ai_quota_v1.txt` (resets at `00:00 UTC`), and seamlessly falls back to **100% Free Quantitative Mode** if no keys are configured or all keys are exhausted.
+3. **Verified Execution & Persistent State (`BXQ_Execution` / `BXQ_StateStore`):**
+   - Verifies `CTrade` boolean return, `ResultRetcode()`, `ResultDeal()`, `ResultOrder()`, actual filled volume, remaining volume, StopsLevel/FreezeLevel, filling mode, and trade mode.
+   - `CloseAllBXQ()` re-enumerates positions after every attempt and returns `true` only when confirmed `0` remain.
+   - Versioned atomic state persistence keyed by **`AccountLogin + Symbol + MagicNumber`**, reconciled against live broker positions on startup.
+   - Zero 25-second blocking AI `WebRequest()` calls in the trading/protection loop.
 
-5. **Native MT5 Economic Calendar News Filter & Telegram Alerts:**
-   - Uses MT5's built-in `CalendarValueHistory()` (zero external news API needed) to pause entries & activate `NEWS_SHIELD` before/after High-Impact events (default: `USD`, ±30 min).
-   - Free Telegram Bot API notifications for entries, BE/TSL locks, recovery triggers, news windows, API failover, and closed profit cycles.
+4. **Quant Market Analysis & 6-Strategy Closed-M5 Entry (`BXQ_MarketAnalysis` / `BXQ_RegimeAndEntry`):**
+   - Validates all 18 active indicator handles (`INVALID_HANDLE`) and every `CopyBuffer()` call.
+   - Uses **closed M5 bars (`shift=1`)** with `EMA 9/21/50`, `ADX+DI`, `ATR 14/50`, `RSI`, `Stoch`, `BB`, `CCI`, `KER`, `Z-Score`, and `M15` 20-bar S/R.
+   - Explicit priority: `DEFENSE` → `SMC_SWEEP` → `VOL_BREAKOUT` → `TREND_PULLBACK` → `EMA_MOMENTUM` → `BB_REVERSION`.
+   - Includes Native MT5 High-Impact News Filter, fixed Rollover wraparound filter (`21:00–00:59`), Spread/ATR gate (`<= 14%`), Max Daily Entries (`12`), optional Pre-Break Flatten, Reopen Gap Protection (`1.5× ATR`), and cycle-based Consecutive Loss Guard (`3` cycles / `30m`).
 
-6. **Pro 2-Column On-Chart Dashboard:**
-   Displays live Account Status, Daily Cashflow Goal Progress Bar, Win Rate & Profit Factor, Auto BE/TSL & Guaranteed Locked Profit, Multi-TF Matrix, Active Strategy & Scores, API Connection & Latency, Live AI Thinking State, Daily Quota Gauge (`Used / Remaining`), News Countdown, and interactive buttons (`AUTO SCALP ON/PAUSE`, `AI SCAN NOW`, `CLOSE ALL`).
+5. **Precision Position Management & Controlled Smart Recovery:**
+   - **Defaults:** `2.0 ATR` Hard SL, `2.0R` TP, `40%` Partial TP @ `1.0R` (persisted flag), `+0.10R` Breakeven, `1.8× ATR` / `12`-bar Chandelier trail, `5h` Time-Stop.
+   - **Controlled Smart Recovery:** max **`1`** add, `<= 50%` initial lot, `>= 1.8× ATR` spacing, `KER <= 0.28`, `|Z| >= 1.60`, closed-M5 reversal, **keeps Hard Broker SL active** (never wipes SL to `0.0`).
+   - **Smart Pairing:** failure-safe order (closes loser slice first), dynamic `tickSize` tolerance, `CloseBy` only when Hedging + `SYMBOL_ORDER_CLOSEBY`.
+   - **Optional Experimental Modules (OFF by default):** Swing-Extreme Unwind & Debt Amortization (both Risk-Manager gated and persisted).
+   - **Legacy Excluded:** Unlimited/progressive grid, martingale, auto partial hedge, and lock-breaker are excluded from V3.0 execution (archived in V2.5–V2.7).
+
+6. **Dynamic XAUUSD Compatibility & Upper-Right Dashboard:**
+   - Dynamic `Digits`, `Point`, `TickSize`, `TickValue`, `ContractSize`, `VolumeMin/Max/Step`, `StopsLevel`, `FreezeLevel`, `FillingMode`, and Hedging/Netting detection.
+   - Throttled upper-right dashboard displaying **Account, Risk, Trading, Recovery, Protection, and Execution** panels.
 
 ### Repository Structure
+
 ```text
 BXQ/
 ├── MQL5/
 │   └── Experts/
-│       ├── BXQ_V.2.4.mq5    # Latest stable EA (v2.4.0 — Recommended, Backtest-Ready)
-│       ├── BXQ_V.2.3.mq5    # v2.3.0 EA (Smart Order Pairing & % Risk)
-│       ├── BXQ_V.2.2.mq5    # v2.2.0 EA (Groq HTTP 403 fix)
-│       ├── BXQ_V.2.1.mq5    # v2.1.0 EA (Groq auto-model selection)
-│       ├── BXQ_V.2.0.mq5    # v2.0.0 EA (Auto BE/TSL baseline)
-│       └── BXQ.mq5          # v1.1.0 baseline EA
+│       ├── BXQ_V.3.0.mq5      # Latest Standalone Single-File EA (v3.00 — Recommended, 0 errors/0 warnings)
+│       ├── BXQ_V.2.8.mq5      # Legacy v2.80 (Positive-Expectancy Quant Engine)
+│       ├── BXQ_V.2.7.mq5      # Legacy v2.70 (Zero-Loss Velocity Recovery)
+│       ├── BXQ_V.2.6.mq5      # Legacy v2.60 (4-Layer Recovery + Unwind + Amort)
+│       ├── BXQ_V.2.5.mq5      # Legacy v2.50 (Anti-Deadlock Recovery)
+│       ├── BXQ_V.2.4.mq5      # Legacy v2.40 (Backtest-Ready Quant-Only)
+│       ├── BXQ_V.2.3.mq5      # Legacy v2.30 (Smart Order Pairing & % Risk)
+│       ├── BXQ_V.2.2.mq5      # Legacy v2.20 (Groq HTTP 403 fix)
+│       ├── BXQ_V.2.1.mq5      # Legacy v2.10 (Groq auto-model selection)
+│       ├── BXQ_V.2.0.mq5      # Legacy v2.00 (Auto BE/TSL baseline)
+│       └── BXQ.mq5            # Legacy v1.10 baseline
+├── BXQ_V3.0/                  # Modular V3.0 source & full documentation suite
+│   ├── BXQ_V.3.0.mq5          # Modular orchestrator
+│   ├── Include/*.mqh          # 13 modular header files
+│   ├── BXQ_V3.0_FIVE_VERSION_AUDIT.md
+│   ├── BXQ_V3.0_CHANGELOG.md
+│   ├── BXQ_V3.0_TECHNICAL_DOCUMENTATION.md
+│   ├── BXQ_V3.0_RISK_MANAGEMENT.md
+│   ├── BXQ_V3.0_RECOVERY_ENGINE.md
+│   ├── BXQ_V3.0_TEST_REPORT.md
+│   └── BXQ_V3.0_INPUT_GUIDE_TH.md
 ├── scripts/
-│   ├── build.ps1            # One-command compile & deploy script for Windows MT5
-│   └── update_bxq.bat       # One-click Git pull + compile + deploy for Windows
-├── CHANGELOG.md             # Version history
-├── README.md                # Bilingual documentation (EN / TH)
+│   ├── build.ps1              # Compile & deploy EA to MT5 (defaults to BXQ_V.3.0.mq5)
+│   └── update_bxq.bat         # One-click Git pull + compile + deploy for Windows
+├── CHANGELOG.md
+├── README.md
 └── .gitignore
 ```
 
-### Quick Start & Development on Another PC
+> **Note:** `BXQ_V.2.9.mq5` is not present in this repository; see [`BXQ_V3.0/BXQ_V3.0_FIVE_VERSION_AUDIT.md`](BXQ_V3.0/BXQ_V3.0_FIVE_VERSION_AUDIT.md) Section 9 for the disclosure and checklist.
 
-1. **Clone the repository:**
+### Quick Start (Windows / MetaTrader 5)
+
+1. **Clone or pull latest:**
    ```powershell
    git clone https://github.com/saridpol/BXQ.git
    cd BXQ
    ```
-2. **Compile & deploy into MetaTrader 5 (Windows):**
-   - **One-click update + build:** Double-click **`scripts\update_bxq.bat`** in File Explorer (automatically pulls the latest version from GitHub, compiles, and deploys into MT5).
-   - **Or via PowerShell:**
+2. **Compile & deploy `BXQ_V.3.0.mq5` to MT5:**
+   - **One-click:** Double-click **`scripts\update_bxq.bat`**, **or**
+   - **PowerShell:**
      ```powershell
      powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
      ```
-   *(Auto-detects `metaeditor64.exe` and your MT5 Terminal Data Folder. Or open `MQL5/Experts/BXQ_V.2.4.mq5` directly in MetaEditor and press `F7`.)*
-3. **Configure MT5 WebRequest Whitelist (one-time setup):**
-   In MT5 go to **`Tools → Options → Expert Advisors`**:
-   - Check **`Allow Algorithmic Trading`**
-   - Check **`Allow WebRequest for listed URL`** and add:
-     - `https://generativelanguage.googleapis.com` *(Gemini Free API)*
-     - `https://api.telegram.org` *(Optional: Telegram Bot Alerts)*
-     - *(Optional if using other free keys: `https://api.groq.com`, `https://openrouter.ai`)*
-4. **Attach to Chart:**
-   Right-click **Expert Advisors → Refresh** in MT5 Navigator, drag **`BXQ_V.2.4`** onto any chart (e.g., `XAUUSDm`, any timeframe), enter your optional free API keys / Telegram token, and click **OK**.
-
-> **Disclaimer:** Trading leveraged financial instruments (Forex/CFDs/Gold) carries substantial risk. Always test on a Demo account first and configure lot sizes and daily loss limits appropriate for your account balance.
+   - **Manual:** Copy `MQL5/Experts/BXQ_V.3.0.mq5` into `<MT5 Data Folder>\MQL5\Experts\` and press **`F7`** in MetaEditor (requires no custom `.mqh` files).
+3. **Optional Telegram WebRequest (only if `InpEnableTelegram = true`):**
+   `Tools → Options → Expert Advisors → Allow WebRequest for listed URL` → add `https://api.telegram.org`.
+4. **Attach to Chart:** Refresh Expert Advisors in Navigator, drag **`BXQ_V.3.0`** onto an `XAUUSD` chart (works on any timeframe; core signals evaluate closed `M5` bars), review inputs (`InpManageManualPos` defaults to `false`), and test on Demo / Strategy Tester first.
 
 ---
 
 <a name="-ภาษาไทย"></a>
 ## 🇹🇭 ภาษาไทย
 
-**BXQ (`BXQ_V.2.4.mq5`)** คือ **Expert Advisor (EA) สำหรับ MetaTrader 5 แบบจบในตัวเดียว** ออกแบบมาเพื่อ **เทรดอัตโนมัติแนว Scalping สร้าง Cashflow อย่างต่อเนื่อง** พร้อม **รองรับการ Backtest ใน MT5 Strategy Tester เต็มรูปแบบ (โหมด Quant ล้วนความเร็วสูง)**, **ระบบจับคู่ออร์เดอร์ปิดกำไรลด Drawdown อัจฉริยะ**, **บริหารความเสี่ยงแบบ % ของ Balance**, **Auto-Adaptive Breakeven & Trailing Stop**, **Multi-AI Free Pool เลือกโมเดลอัตโนมัติ (รองรับ Gemini / Groq / OpenRouter / OpenAI)**, **กรองข่าว Native MT5 ฟรี**, **ระบบแก้พอร์ต No-Loss-Close**, **แจ้งเตือน Telegram ฟรี** และ **แดชบอร์ด 2 คอลัมน์**
+**BXQ V3.0 (`MQL5/Experts/BXQ_V.3.0.mq5` — ไฟล์เดียวจบในตัว)** คือ **Expert Advisor (EA) สำหรับ MetaTrader 5** ที่ออกแบบมาเพื่อเทรด **`XAUUSD`** (รวมถึง suffix ของโบรกเกอร์ เช่น `XAUUSDm`, `XAUUSD.a`) โดยเน้น **การรักษาเงินทุน ความเสถียรในการส่งคำสั่ง และการควบคุมความเสี่ยงสูงสุด** ผสานสัญญาณเชิงปริมาณจากแท่ง M5 ปิดแล้ว (`KER`, `Z-Score`, `M15 S/R`, `SMC_SWEEP` แบบคัดไส้เทียน) เข้ากับระบบป้องกันพอร์ต 2 ชั้น และ Smart Recovery แบบจำกัดความเสี่ยง
 
-### ความสามารถหลัก
+> **คำเตือนด้านความเสี่ยง:** ค่า `Daily DD 2.00%`, `Account DD 2.00%` และ `Max Cycle Risk 0.75%` คือ **เกณฑ์สั่งตัดและออกแบบของระบบ** ไม่ใช่การรับประกันผลขาดทุนสูงสุดจริง หากเกิด Gap, Slippage, สภาพคล่องต่ำ หรือโบรกเกอร์ปฏิเสธคำสั่ง ผลขาดทุนจริงอาจสูงกว่าเกณฑ์ได้ ควรทดสอบบน Demo / Strategy Tester ก่อนใช้งานจริงเสมอ
 
-1. **สมองวิเคราะห์ตลาด 4 Timeframe อัตโนมัติ (`M1 / M5 / M15 / H1`) + 6 กลยุทธ์ Scalping:**
-   ลากวางบนกราฟ Timeframe ใดก็ได้ ระบบคำนวณ `EMA (9/21/50/200)`, `ADX (+DI/-DI)`, `ATR (14/50)`, `Bollinger Bands`, `RSI`, `Stochastic`, `CCI` และแนว Swing Liquidity พร้อมเลือกกลยุทธ์ให้อัตโนมัติ:
-   - **`SMC_SWEEP` (`M1`):** จับจังหวะกวาด Liquidity / Stop-Hunt แล้วดึงกลับ
-   - **`VOL_BREAKOUT` (`M5`):** จับจังหวะระเบิดออกจากกรอบ Bollinger Squeeze
-   - **`TREND_PULLBACK` (`M5`):** ดักย่อแตะ `EMA9/21` ตามเทรนด์แข็งแกร่ง (`ADX >= 26`)
-   - **`EMA_MOMENTUM` (`M1`):** ตามแรงส่ง Momentum + `CCI` ในเทรนด์ระดับกลาง
-   - **`BB_REVERSION` (`M1`):** เก็บเด้งไป-กลับขอบ Bollinger Bands ในตลาดไซด์เวย์
-   - **`DEFENSE` (`M15`):** พักการเข้าไม้ใหม่ช่วงข่าวแดงหรือผันผวนผิดปกติ
+### ความสามารถเด่นใน V3.0
 
-2. **ระบบ Breakeven & Trailing Stop ปรับค่าอัตโนมัติตามสภาพตลาด (ใหม่ใน v2.0):**
-   - ขยับ **Stop Loss (`S/L`) จริงฝั่งโบรกเกอร์** โดยปรับระยะตาม `ATR(14) M5` + Spread + สภาพตลาดเป็น 4 โปรไฟล์ (`TREND_RUNNER`, `BALANCED`, `TIGHT_SCALP`, `NEWS_SHIELD`)
-   - รองรับทั้ง **ไม้เดี่ยวแบบปล่อยรันเทรนด์** (`InpLetTSLRideSingle = true`) และ **ตะกร้าหลายไม้ฝั่งเดียว** (ล็อกทุนและตามกำไรอิงราคาเฉลี่ยรวม)
-   - งดใส่ SL รายไม้โดยอัตโนมัติเมื่อเข้าโหมด Hedge เพื่อไม่กระทบโครงสร้าง Zone Recovery
+1. **ระบบปกป้องพอร์ต 2 ชั้นแบบบันทึกถาวร:**
+   - **Daily Equity DD (`2.00%`)** อิงต้นวันเซิร์ฟเวอร์ (นับรวมกำไร/ขาดทุนลอยตัวจริง แก้บั๊กเดิมที่นับเฉพาะไม้ปิด)
+   - **Account Peak-to-Valley DD (`2.00%`)** อิงจุดสูงสุดของ Equity (`High-Water Mark`) ไม่รีเซ็ตเมื่อปิดเปิด MT5 ใหม่
+   - **Emergency Close FSM:** หยุดทุกการเข้า/แก้ไม้ → ยกเลิก Pending → ปิดไม้ที่ EA ดูแล → re-enumerate ยืนยันเหลือ `0` ไม้ → ล็อคค้างไว้จนกว่าจะปลดล็อคมือด้วย Token **`RESET_LOCK_V3`**
+2. **Unified Risk Manager จุดเดียว (`OrderCalcProfit()`):**
+   - คำนวณความเสี่ยงจาก `OrderCalcProfit()` และ `OrderCalcMargin()` เท่านั้น **ไม่มี fallback fixed lot** (หากคำนวณไม่ได้จะปฏิเสธการเข้าเทรดทันที)
+   - ค่าเริ่มต้น: ไม้แรก `0.25%`, ไม้แก้ `0.25%`, ความเสี่ยงรวมสูงสุดทั้งรอบ `0.75%`
+3. **ยืนยันคำสั่ง & บันทึกสถานะทนการรีสตาร์ท:**
+   - ตรวจ `CTrade` bool, `ResultRetcode()`, `ResultDeal()`, `ResultOrder()`, volume ที่ปิด/เปิดได้จริง, `StopsLevel/FreezeLevel` และ retry
+   - บันทึกสถานะแบบ atomic แยกตาม `AccountLogin + Symbol + MagicNumber` และ reconcile กับพอร์ตจริงเมื่อเปิดเครื่องใหม่
+   - ตัดการเรียก AI `WebRequest()` แบบบล็อกเธรด 25 วินาทีออกจากลูปเทรดหลัก
+4. **กลยุทธ์ Quant ปิดแท่ง M5 + ตัวกรองครบชุด:**
+   - ตรวจ indicator handle ทั้ง 18 ตัวและ `CopyBuffer()` ทุกครั้ง
+   - 6 กลยุทธ์ตามลำดับความสำคัญ: `DEFENSE` → `SMC_SWEEP` → `VOL_BREAKOUT` → `TREND_PULLBACK` → `EMA_MOMENTUM` → `BB_REVERSION`
+   - กรองข่าวแดง MT5 ฟรี, แก้บั๊ก Rollover ชม. 23 (`21:00–00:59`), Spread/ATR (`<= 14%`), Max Daily Entries (`12`), Pre-Break Flatten, Reopen Gap Protection และ Consecutive Loss Guard (`3` รอบ / `30m`)
+5. **จัดการตำแหน่ง Precision R & Controlled Smart Recovery:**
+   - ค่าเริ่มต้น: `SL = 2.0 ATR`, `TP = 2.0R`, **Partial TP `40% @ 1.0R`** (ไม่ตัดซ้ำหลังรีสตาร์ท), **BE `+0.10R`**, **Chandelier `1.8× ATR` (12 แท่ง)**, **Time-Stop `5 ชม.`**
+   - **Smart Recovery:** เพิ่มได้สูงสุด **1 ไม้** ไม่เกิน **50%** ของล็อตเริ่มต้น ระยะห่าง `>= 1.8× ATR`, `KER <= 0.28`, `|Z| >= 1.60` และ **คง Broker Hard SL ไว้เสมอ**
+   - **Smart Pairing:** ปิดฝั่งขาดทุนก่อนเพื่อป้องกันเสียไม้กำไรฟรี ใช้ `CloseBy` เฉพาะบัญชี Hedging ที่รองรับ
+   - **โมดูลทดลอง (ปิดเป็นค่าเริ่มต้น):** Swing Unwind & Debt Amortization (อยู่ภายใต้ Risk Manager เดียวกัน)
+   - **ตัดระบบเสี่ยงเดิมออก:** Progressive/Unlimited Grid, Martingale, Auto Partial Hedge และ Lock-Breaker
+6. **แดชบอร์ดมุมขวาบน:** แสดงครบ 6 หมวด (Account, Risk, Trading, Recovery, Protection, Execution)
 
-3. **ระบบสร้าง Cashflow ต่อเนื่อง + ตาข่ายป้องกันพอร์ต (No-Loss-Close):**
-   - ปิดกำไรเป็นรอบ (`InpScalpTargetUSD`) + Trailing Equity + ตัวกรอง Spread สูงสุด + Circuit Breaker คุมขาดทุนรายวัน
-   - กรณีผิดทางมี **Smart Multi-Grid**, **Smart Hedge / Zone Recovery**, และ **Emergency Neutral Lock (`Net = 0`)** โดยไม่ปิดไม้ขาดทุนระหว่างทาง พร้อมแนบ Comment ชัดเจนทุกออเดอร์
+### เอกสารประกอบ V3.0 ทั้งหมด
+- [Audit 5 เวอร์ชัน (V2.5–V2.9)](BXQ_V3.0/BXQ_V3.0_FIVE_VERSION_AUDIT.md)
+- [คู่มือการตั้งค่า Input ภาษาไทย](BXQ_V3.0/BXQ_V3.0_INPUT_GUIDE_TH.md)
+- [รายละเอียดเทคนิค](BXQ_V3.0/BXQ_V3.0_TECHNICAL_DOCUMENTATION.md)
+- [รายละเอียดระบบบริหารความเสี่ยง](BXQ_V3.0/BXQ_V3.0_RISK_MANAGEMENT.md)
+- [รายละเอียดระบบแก้พอร์ต](BXQ_V3.0/BXQ_V3.0_RECOVERY_ENGINE.md)
+- [รายงานการ Compile และแผนทดสอบ](BXQ_V3.0/BXQ_V3.0_TEST_REPORT.md)
+- [Changelog V3.0](BXQ_V3.0/BXQ_V3.0_CHANGELOG.md)
 
-4. **ระบบ 4-Key Free AI API Pool + สลับคีย์อัตโนมัติ + บันทึกโควต้า:**
-   - กรอกฟรี API Key ได้สูงสุด **4 ช่อง** (`InpAPIKey1`–`InpAPIKey4`) ค่าเริ่มต้นใช้ **`gemini-3.8-flash`** (พร้อมระบบ Auto-Discovery ค้นหาโมเดล Flash ล่าสุดอัตโนมัติหาก Google เปลี่ยนรุ่น และรองรับคีย์ฟรีจาก **Groq (`gsk_...`) พร้อมระบบเลือกโมเดลฟรีและค้นหาโมเดลอัตโนมัติ** / **OpenRouter (`sk-or-...`)** ด้วย)
-   - สลับไปคีย์ถัดไปทันทีเมื่อติด `HTTP 429` หรือ Error, บันทึกยอดโควต้าที่ใช้ไปแล้ว/คงเหลือลงไฟล์ไม่หายเมื่อรีสตาร์ท MT5, และสลับเป็นโหมด **Quantitative ฟรี 100%** ทันทีหากไม่มีคีย์หรือโควต้าหมด
-
-5. **กรองข่าว Native MT5 ฟรี + แจ้งเตือน Telegram ฟรี + แดชบอร์ดมืออาชีพ:**
-   - ดึงปฏิทินข่าวจาก MT5 โดยตรง (`CalendarValueHistory`) ไม่ต้องต่อเว็บข่าวภายนอก
-   - แดชบอร์ดแสดงครบ: สถานะบัญชี, Cashflow วันนี้ + แถบเป้าหมาย, Win Rate / Profit Factor, โปรไฟล์ BE/TSL & กำไรที่ล็อกไว้แล้ว, เมทริกซ์ 4 Timeframe, สถานะเชื่อมต่อ API + Latency, **สถานะการคิดสด (`THINKING...`)**, **โควต้า API ใช้ไปแล้ว/คงเหลือ**, สถานะข่าวแดง และปุ่มกดควบคุม 3 ปุ่มบนกราฟ
-
-### วิธีติดตั้งและพัฒนาต่อบนคอมพิวเตอร์เครื่องอื่น
-
-1. **Clone โปรเจกต์จาก GitHub:**
+### วิธีติดตั้งใช้งาน (ไฟล์เดียวจบ)
+1. **Clone / Pull โค้ดล่าสุด:**
    ```powershell
    git clone https://github.com/saridpol/BXQ.git
    cd BXQ
    ```
-2. **อัปเดต + คอมไพล์ลง MT5 อัตโนมัติ (Windows):**
-   - **แบบคลิกเดียว:** ดับเบิลคลิกไฟล์ **`scripts\update_bxq.bat`** (ดึงโค้ดล่าสุดจาก GitHub + คอมไพล์ + ติดตั้งลง MT5 ให้อัตโนมัติ)
-   - **หรือผ่าน PowerShell:**
-     ```powershell
-     powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
-     ```
-   *(สคริปต์จะค้นหา `metaeditor64.exe` และโฟลเดอร์ Data ของ MT5 ให้อัตโนมัติ หรือจะเปิดไฟล์ `MQL5/Experts/BXQ_V.2.4.mq5` ใน MetaEditor แล้วกด `F7` เองก็ได้)*
-3. **ตั้งค่าสิทธิ์ WebRequest ใน MT5 (ทำครั้งเดียว):**
-   ไปที่ **`Tools → Options → Expert Advisors`** → ติ๊ก **`Allow Algorithmic Trading`** และ **`Allow WebRequest for listed URL`** แล้วเพิ่ม:
-   - `https://generativelanguage.googleapis.com` *(Gemini API ฟรี)*
-   - `https://api.telegram.org` *(Telegram Bot ฟรี — ถ้าเปิดใช้งาน)*
-4. **เปิดใช้งานบนกราฟ:**
-   ใน MT5 Navigator คลิกขวา **Expert Advisors → Refresh** แล้วลาก **`BXQ_V.2.4`** ลงกราฟ (Timeframe ใดก็ได้) กรอก API Key / Telegram ที่ต้องการแล้วกด **OK**
-
-> **คำเตือนความเสี่ยง:** การเทรดสินทรัพย์ที่มีเลเวอเรจมีความเสี่ยงสูง ควรทดสอบบนบัญชี Demo และตั้งค่าล็อต/ลิมิตขาดทุนรายวันให้เหมาะสมกับขนาดเงินทุนก่อนใช้งานจริงเสมอ
+2. **Compile และติดตั้งลง MT5:**
+   - **คลิกเดียว:** ดับเบิลคลิก **`scripts\update_bxq.bat`**
+   - **PowerShell:** `powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1` (ค่าเริ่มต้นเป็น `BXQ_V.3.0.mq5` แล้ว)
+   - **แบบ manual:** คัดลอก `MQL5/Experts/BXQ_V.3.0.mq5` ไฟล์เดียวไปวางใน `<MT5 Data Folder>\MQL5\Experts\` แล้วกด **`F7`** ใน MetaEditor
+3. *(ทางเลือก)* ถ้าเปิดใช้แจ้งเตือน Telegram ให้เพิ่ม `https://api.telegram.org` ใน **`Tools → Options → Expert Advisors → Allow WebRequest for listed URL`**
+4. ลาก **`BXQ_V.3.0`** ลงกราฟ `XAUUSD` (Timeframe ใดก็ได้) โดย `InpManageManualPos` ถูกตั้งเป็น `false` เพื่อความปลอดภัย และควรทดสอบบน Demo / Strategy Tester ก่อนใช้งานจริงครับ

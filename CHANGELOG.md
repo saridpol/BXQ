@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [3.0.0] - 2026-12-30 (`MQL5/Experts/BXQ_V.3.0.mq5` & `BXQ_V3.0/`)
+
+### Added — Hybrid Quant + Controlled Smart Recovery (Standalone & Modular)
+- **Standalone Single-File Build (`MQL5/Experts/BXQ_V.3.0.mq5`):** 4,486 lines, zero custom `.mqh` dependencies (only standard `<Trade\Trade.mqh>`), compiled cleanly with `MetaEditor64.exe` (**`0 errors, 0 warnings, 3450 ms`**).
+- **Modular Source & Full Documentation Suite (`BXQ_V3.0/`):** 13 modular `Include/*.mqh` headers + `BXQ_V.3.0.mq5` orchestrator (**`0 errors, 0 warnings, 3102 ms`**) plus 7 documents (`FIVE_VERSION_AUDIT`, `CHANGELOG`, `TECHNICAL_DOCUMENTATION`, `RISK_MANAGEMENT`, `RECOVERY_ENGINE`, `TEST_REPORT`, `INPUT_GUIDE_TH`).
+- **Dual Persistent Equity Protection (`BXQ_EquityProtection.mqh`):** `2.00%` Daily Equity DD (tracks floating equity, server-day boundary) + `2.00%` Account Peak-to-Valley HWM DD + Emergency Close FSM + authorized manual unlock token (`RESET_LOCK_V3`) + explicit `EQ_SCOPE_BXQ_ONLY` / `EQ_SCOPE_WHOLE_ACCOUNT`.
+- **Single-Authority Unified Risk Manager (`BXQ_RiskManager.mqh`):** Excludes fallback fixed lots; exclusively uses `OrderCalcProfit()` / `OrderCalcMargin()`; enforces `0.25%` initial / `0.25%` recovery / `0.75%` max planned cycle risk across all exposure including slippage/commission estimates.
+- **Verified Execution & Atomic Persistent State (`BXQ_Execution.mqh` / `BXQ_StateStore.mqh`):** Checks `CTrade` bool, `ResultRetcode()`, `ResultDeal()`, `ResultOrder()`, filled/remaining volume, StopsLevel/FreezeLevel, retries, and verified `CloseAllBXQ()` re-enumeration; versioned state keyed by `AccountLogin + Symbol + MagicNumber` with startup reconciliation.
+- **Dynamic XAUUSD Compatibility (`BXQ_SymbolCompat.mqh`):** Dynamic volume digits from `SYMBOL_VOLUME_STEP`, dynamic stops/freeze/filling/trade modes, Hedging vs Netting detection.
+- **Validated Closed-M5 Quant Engine (`BXQ_MarketAnalysis.mqh` / `BXQ_RegimeAndEntry.mqh`):** Validates all 18 active indicator handles and `CopyBuffer()` calls; strict wick-rejected `SMC_SWEEP`, `KER`, `Z-Score`, `M15 S/R`, fixed rollover wraparound (blocks hour 23), Max Daily Entries (`12`), optional Pre-Break Flatten, Reopen Gap Protection (`1.5× ATR`), and cycle-based Consecutive Loss Guard (`3` cycles / `30m`).
+- **Precision Position Management (`BXQ_PositionManager.mqh`):** Coherent single-decision precedence (`2.0 ATR` Hard SL, `2.0R` TP, persisted `40%` Partial TP @ `1.0R`, `+0.10R` BE, `1.8×12` Chandelier trail, `5h` Time-Stop).
+- **Controlled Smart Recovery & Smart Pairing (`BXQ_SmartRecovery.mqh`):** Max `1` add, `<= 50%` initial lot, `>= 1.8× ATR` spacing, **keeps Hard Broker SL active** (fixes V2.8 `SL=0.0` bug); Smart Pairing closes loser slice first with dynamic `tickSize` tolerance and `CloseBy` check.
+- **Optional Experimental Modules (OFF by default):** `BXQ_SwingUnwind.mqh` (persisted state, max attempts, cooldown, Risk-Manager gated) and `BXQ_DebtAmort.mqh` (separate magic, max 1 open, `OrderCalcProfit()`, persisted deal watermark).
+- **Upper-Right Throttled Dashboard (`BXQ_Dashboard.mqh`):** Account, Risk, Trading, Recovery, Protection, and Execution panels.
+- **Safety Changes:** `InpManageManualPos` defaults to **`false`**; removed blocking 25s AI `WebRequest()` from execution loop; excluded legacy progressive grid, martingale, auto partial hedge, and lock-breaker.
+- **Repository Tooling:** Updated `scripts/build.ps1` default target to `BXQ_V.3.0.mq5` and refreshed bilingual `README.md`.
+- *Note:* `BXQ_V.2.9.mq5` was absent from the repository; documented transparently in `BXQ_V3.0/BXQ_V3.0_FIVE_VERSION_AUDIT.md`.
+
+---
+
 ## [2.8.0] - 2026-12-28 (`MQL5/Experts/BXQ_V.2.8.mq5`)
 
 ### Redesigned (Forensic MT5 Report Overhaul — Positive Expectancy Engine)

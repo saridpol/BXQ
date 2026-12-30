@@ -14,6 +14,15 @@
   ```
 - **Binary Generated:** `d:\Antigravity\BXQ\BXQ_V3.0\BXQ_V.3.0.ex5` (`True`)
 
+### Standalone Single-File Build (EXECUTED — PASS)
+- **Target:** `d:\Antigravity\BXQ\MQL5\Experts\BXQ_V.3.0.mq5` (4,486 lines; standard `<Trade\Trade.mqh>` only)
+- **Actual Result:**
+  ```text
+  : information: code generated
+  Result: 0 errors, 0 warnings, 3450 ms elapsed, cpu='X64 Regular'
+  ```
+- **Binary Generated:** `d:\Antigravity\BXQ\MQL5\Experts\BXQ_V.3.0.ex5` (`True`)
+
 ## 2. Environment Capabilities & Disclosures
 
 | Tool / Environment | Status | Notes |

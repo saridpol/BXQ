@@ -58,4 +58,5 @@ All original source versions (`MQL5/Experts/BXQ*.mq5`) remain preserved and unmo
   - Legacy progressive grid, martingale, auto partial hedge, and lock-breaker **excluded** from active V3.0 execution.
 
 ### Verified Build
-- Compiled cleanly with `MetaEditor64.exe`: **`Result: 0 errors, 0 warnings, 3102 ms elapsed, cpu='X64 Regular'`**.
+- **Modular build (`BXQ_V3.0/BXQ_V.3.0.mq5`):** Compiled cleanly with `MetaEditor64.exe` — **`Result: 0 errors, 0 warnings, 3102 ms elapsed, cpu='X64 Regular'`**.
+- **Standalone single-file build (`MQL5/Experts/BXQ_V.3.0.mq5`, 4,486 lines):** Compiled cleanly with `MetaEditor64.exe` — **`Result: 0 errors, 0 warnings, 3450 ms elapsed, cpu='X64 Regular'`**. Zero custom `.mqh` dependencies required.
