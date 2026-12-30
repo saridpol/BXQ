@@ -47,9 +47,13 @@ void WriteKV(int h, const string k, const string v)
 }
 
 //--- Atomic write to temp file then swap via FileMove
+//--- NOTE: Skip FILE_COMMON inside Strategy Tester so backtests never poison each other or live/demo state!
 bool SaveStateAtomic(const SBXQState &st, string &errOut)
 {
    errOut = "";
+   if((bool)MQLInfoInteger(MQL_TESTER))
+      return true;
+
    string path = BuildStateFilePath(st.accountLogin, st.symbol, st.magic);
    string tmp  = path + ".tmp";
 
@@ -150,6 +154,13 @@ bool LoadState(SBXQState &st, const SBXQConfig &cfg, double currentEquity, strin
 {
    infoOut = "";
    InitDefaultState(st, cfg, currentEquity);
+
+   if((bool)MQLInfoInteger(MQL_TESTER))
+   {
+      infoOut = "Strategy Tester mode — isolated clean state (FILE_COMMON skipped)";
+      return false;
+   }
+
    string path = BuildStateFilePath(st.accountLogin, st.symbol, st.magic);
 
    if(!FileIsExist(path, FILE_COMMON))

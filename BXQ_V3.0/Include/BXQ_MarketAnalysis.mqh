@@ -185,6 +185,10 @@ public:
       b.strategy  = STRAT_DEFENSE;
       b.signal    = SIG_WAIT;
       b.execTF    = "M5";
+      b.dirM1     = "--";
+      b.dirM5     = "--";
+      b.dirM15    = "--";
+      b.dirH1     = "--";
 
       if(!m_initialized) { b.invalidReason = "Indicators not initialized"; return false; }
 

@@ -101,10 +101,10 @@ public:
          return;
       m_lastDrawMs = nowMs;
 
-      const int W = 360;
+      const int W = 420;
       const int H = 415;
-      const int X0 = 372; // panel X distance from right edge
-      const int RX = 22;  // right-aligned text padding
+      const int X0 = 432; // panel X distance from right edge
+      const int RX = 24;  // right-aligned text padding
 
       color cBg     = C'18,22,30';
       color cBorder = (st.emergencyActive || st.dailyDDLock || st.accountDDLock) ? C'220,60,60' : C'55,70,95';
@@ -139,8 +139,12 @@ public:
       //--- TRADING
       SetLabel("S_TRD", RX, y, "── TRADING ────────────────────────────────", cSec); y += 14;
       SetLabel("TRD1", RX, y, StringFormat("Regime: %s | Strat: %s", RegimeToString(brain.regime), StrategyToString(brain.strategy)), cTxt); y += 14;
-      SetLabel("TRD2", RX, y, StringFormat("Trend M1/M5/M15/H1: %s/%s/%s/%s | KER:%.2f Z:%.2f",
-                                           brain.dirM1, brain.dirM5, brain.dirM15, brain.dirH1, brain.kerM5, brain.zScoreM5), cTxt); y += 14;
+      string d1 = (StringLen(brain.dirM1)  > 0) ? brain.dirM1  : "--";
+      string d5 = (StringLen(brain.dirM5)  > 0) ? brain.dirM5  : "--";
+      string d15= (StringLen(brain.dirM15) > 0) ? brain.dirM15 : "--";
+      string dh = (StringLen(brain.dirH1)  > 0) ? brain.dirH1  : "--";
+      SetLabel("TRD2", RX, y, StringFormat("TF M1/5/15/H1: %s/%s/%s/%s | KER:%.2f Z:%+.2f",
+                                           d1, d5, d15, dh, brain.kerM5, brain.zScoreM5), cTxt); y += 14;
       SetLabel("TRD3", RX, y, StringFormat("Pos: %dM+%dA (%.2fL) | Entries: %d/%d",
                                            basket.mainCount, basket.amortCount, basket.totalLots,
                                            st.dailyEntriesCount, cfg.maxDailyEntries), cTxt); y += 18;
@@ -177,10 +181,10 @@ public:
       SetLabel("EXE3", RX, y, StringFormat("Log: %s", StringSubstr(lastLog, 0, 44)), cHdr); y += 22;
 
       //--- BUTTONS
-      SetButton("BTN_AUTO", 360, y, 165, 24,
+      SetButton("BTN_AUTO", 418, y, 192, 24,
                 st.runtimeAutoOn ? "AUTO: ON (PAUSE)" : "AUTO: PAUSED (RUN)",
                 st.runtimeAutoOn ? C'35,120,75' : C'150,95,30', clrWhite);
-      SetButton("BTN_CLOSE", 185, y, 165, 24,
+      SetButton("BTN_CLOSE", 216, y, 192, 24,
                 "CLOSE ALL BXQ", C'165,45,45', clrWhite);
 
       ChartRedraw(0);
